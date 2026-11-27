@@ -99,6 +99,8 @@
   (add-hook 'completion-at-point-functions #'cape-emoji)
   )
 
+(use-package chezmoi)
+
 (use-package clipetty
   :hook (after-init . global-clipetty-mode))
 
