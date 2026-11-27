@@ -341,7 +341,9 @@
   (add-to-list 'eglot-server-programs
                '(python-base-mode . ("uvx" "--with" "ruff" "--with" "ty" "--from" "rassumfrassum" "rass" "python")))
   (add-to-list 'eglot-server-programs
-               '(ruby-base-mode . '("solargraph" "stdio"))))
+               '(ruby-base-mode . '("solargraph" "stdio")))
+  (add-to-list 'eglot-server-programs
+               '(typst-ts-mode . ("tinymist" "lsp"))))
 
 (use-package emacs
   :bind
@@ -615,6 +617,9 @@
   :custom
   (treesit-auto-install-grammar 'always)
   (treesit-enabled-modes t))
+
+(use-package typst-ts-mode
+  :hook (typst-ts-mode . eglot-ensure))
 
 (use-package vertico
   :init (vertico-mode 1))
