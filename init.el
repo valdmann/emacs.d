@@ -549,6 +549,13 @@
   (require 'yaml-ts-mode)
   (treesit-ensure-installed 'yaml))
 
+(use-package mixed-pitch
+  :hook
+  (text-mode . mixed-pitch-mode)
+  :config
+  ;; Keep rendered Markdown tables fixed-pitch; their layout is column-based.
+  (add-to-list 'mixed-pitch-fixed-pitch-faces 'markdown-ts-appear-table))
+
 (use-package orderless
   :init
   (setq completion-styles '(orderless)
