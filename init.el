@@ -141,7 +141,92 @@
   )
 
 (use-package chezmoi
-  :defer t)
+  :demand t
+  :bind ("C-x C-f" . jv/find-file)
+  :config
+  (defvar jv/chezmoi--source-dir-cache 'unknown
+    "Cached chezmoi source directory, or nil if chezmoi cannot report it.")
+
+  (defun jv/chezmoi--source-dir ()
+    "Return the chezmoi source directory, querying chezmoi at most once."
+    (when (eq jv/chezmoi--source-dir-cache 'unknown)
+      (setq jv/chezmoi--source-dir-cache
+            (car (ignore-errors (chezmoi--dispatch "source-path")))))
+    jv/chezmoi--source-dir-cache)
+
+  (defun jv/chezmoi--source-file-p (file)
+    "Return non-nil when FILE is a file in the chezmoi source directory."
+    (and file
+         (when-let* ((dir (jv/chezmoi--source-dir)))
+           (file-in-directory-p file dir))))
+
+  (defvar jv/chezmoi--managed-cache nil
+    "Cons of a timestamp and a hash table of managed target paths.")
+
+  (defconst jv/chezmoi--managed-cache-ttl 60
+    "Seconds for which the managed target paths are reused.")
+
+  (defun jv/chezmoi--managed-targets ()
+    "Return a hash table of the target paths currently managed by chezmoi."
+    (let ((now (float-time)))
+      (unless (and jv/chezmoi--managed-cache
+                   (< (- now (car jv/chezmoi--managed-cache))
+                      jv/chezmoi--managed-cache-ttl))
+        (setq jv/chezmoi--managed-cache
+              (cons now
+                    (let ((table (make-hash-table :test #'equal)))
+                      (dolist (file (ignore-errors (chezmoi-managed-files)))
+                        (puthash (expand-file-name file) t table))
+                      table))))
+      (cdr jv/chezmoi--managed-cache)))
+
+  (defun jv/find-file (file)
+    "Visit FILE, opening the chezmoi source file when it is managed."
+    (interactive "FFind file: ")
+    (if (gethash (expand-file-name file) (jv/chezmoi--managed-targets))
+        (chezmoi-find file)
+      (find-file file)))
+
+  (defun jv/chezmoi-enable-mode ()
+    "Enable `chezmoi-mode' in buffers visiting chezmoi source files."
+    (when (and (not chezmoi-mode)
+               (jv/chezmoi--source-file-p (buffer-file-name)))
+      (chezmoi-mode 1)))
+
+  (defun jv/chezmoi--target-drifted-p (target)
+    "Return non-nil when TARGET changed after chezmoi wrote it.
+Only the first column of =chezmoi status= counts, because that column
+reports changes made to the target outside of chezmoi."
+    (let ((output (chezmoi--locally
+                   (chezmoi--command-result-output
+                    (chezmoi--run-command
+                     (chezmoi--command-line
+                      (concat "status " (shell-quote-argument target))))))))
+      (seq-some (lambda (line) (string-match-p "\\`[ADM]" line))
+                (split-string output "\r?\n" t))))
+
+  (defun jv/chezmoi--write-source ()
+    "Apply the saved source buffer, asking first about a drifted target."
+    (when-let* ((target (chezmoi-target-file (buffer-file-name))))
+      (if (and (jv/chezmoi--target-drifted-p target)
+               (not (yes-or-no-p
+                     (format "Target %s changed outside chezmoi; apply anyway? "
+                             (abbreviate-file-name target)))))
+          (message "Left %s untouched; merge it with `chezmoi-ediff'"
+                   (abbreviate-file-name target))
+        ;; `chezmoi apply' prompts about the drift itself, which fails
+        ;; without a TTY, hence the forced write.
+        (chezmoi-write (buffer-file-name) t))))
+
+  (defun jv/chezmoi--set-save-behaviour ()
+    "Apply source buffers on save through `jv/chezmoi--write-source'."
+    (remove-hook 'after-save-hook #'chezmoi-write t)
+    (if chezmoi-mode
+        (add-hook 'after-save-hook #'jv/chezmoi--write-source nil t)
+      (remove-hook 'after-save-hook #'jv/chezmoi--write-source t)))
+
+  (add-hook 'find-file-hook #'jv/chezmoi-enable-mode)
+  (add-hook 'chezmoi-mode-hook #'jv/chezmoi--set-save-behaviour))
 
 (use-package clipetty
   :hook (after-init . global-clipetty-mode))
