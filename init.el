@@ -743,6 +743,7 @@ reports changes made to the target outside of chezmoi."
   :ensure nil
   :custom
   (which-key-add-column-padding 1)
+  (which-key-dont-use-unicode 't)
   (which-key-idle-delay 0.5)
   (which-key-prefix-prefix "")
   (which-key-separator " ")
