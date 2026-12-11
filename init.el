@@ -182,7 +182,8 @@
 
   (defun jv/find-file (file)
     "Visit FILE, opening the chezmoi source file when it is managed."
-    (interactive "FFind file: ")
+    (interactive (list (car (find-file-read-args "Find file: "
+                            (confirm-nonexistent-file-or-buffer)))))
     (if (gethash (expand-file-name file) (jv/chezmoi--managed-targets))
         (chezmoi-find file)
       (find-file file)))
