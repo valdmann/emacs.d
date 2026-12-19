@@ -531,19 +531,20 @@
   :hook (markdown-ts-mode . markdown-ts-appear-mode)
   :custom
   (markdown-ts-appear-diagram-renderers
-   '(("mermaid" . markdown-ts-appear-diagram-mmdc))))
+   '(("mermaid" . markdown-ts-appear-diagram-mmdc)))
+  :config
+  (set-face-attribute 'markdown-ts-appear-table nil :inherit 'fixed-pitch))
 
 (use-package markdown-ts-mode
   :ensure nil
   :mode ("\\.md\\'" . markdown-ts-mode)
   :mode ("\\.markdown\\'" . markdown-ts-mode)
+  :hook (markdown-ts-mode . variable-pitch-mode)
   :config
+  (set-face-attribute 'markdown-ts-code-block-markup-hidden nil
+                      :inherit 'markdown-ts-code-block)
   (require 'yaml-ts-mode)
   (treesit-ensure-installed 'yaml))
-
-(use-package mixed-pitch
-  :hook
-  (text-mode . mixed-pitch-mode))
 
 (use-package orderless
   :init

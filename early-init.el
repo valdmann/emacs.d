@@ -89,3 +89,7 @@
   (load-theme 'doom-one t)
   (doom-themes-visual-bell-config)
   (doom-themes-org-config))
+
+;; Use Iosevka Aile for proportional text and Iosevka for monospaced text.
+(set-face-attribute 'variable-pitch nil :family "Iosevka Aile" :weight 'light)
+(set-face-attribute 'fixed-pitch nil :family "Iosevka" :weight 'light)
