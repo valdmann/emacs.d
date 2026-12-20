@@ -1,12 +1,43 @@
 ;; -*- lexical-binding: t -*-
 
+(defconst jv/spc-menu
+  '(("k" "kill"
+     ("f" "file (project)"  jv/kill-project-file)
+     ("F" "file (absolute)" jv/kill-file)
+     ("l" "line (project)"  jv/kill-project-line)
+     ("L" "line (absolute)" jv/kill-line))
+    ("l" "lsp"
+     ("d" "definition"     xref-find-definitions)
+     ("r" "references"     xref-find-references)
+     ("h" "declaration"    eglot-find-declaration)
+     ("i" "implementation" eglot-find-implementation)
+     ("t" "typedef"        eglot-find-typeDefinition)
+     ("f" "format"         eglot-format)
+     ("m" "rename"         eglot-rename)
+     ("a" "actions"        eglot-code-actions))
+    ("n" "note"
+     ("n" "new"       denote)
+     ("r" "rename"    denote-rename-file)
+     ("l" "link"      denote-link)
+     ("b" "backlinks" denote-backlinks)
+     ("d" "dired"     denote-dired)
+     ("j" "recent"    jv/jump-to-recent)
+     ("f" "find"      consult-denote-find)
+     ("g" "grep"      consult-denote-grep))
+    ("t" "terminal" jv/terminal)
+    ("p" "pi"       jv/pi)))
+
+(defun jv/install-spc-menu (map entries)
+  (dolist (entry entries)
+    (pcase-let ((`(,key ,label . ,rest) entry))
+      (if (and (null (cdr rest)) (symbolp (car rest)))
+          (keymap-set map key (cons label (car rest)))
+        (let ((sub (make-sparse-keymap)))
+          (keymap-set map key (cons label sub))
+          (jv/install-spc-menu sub rest))))))
+
 (define-prefix-command 'spc-map)
-(define-prefix-command 'spc-kill-map)
-(define-prefix-command 'spc-lsp-map)
-(define-prefix-command 'spc-note-map)
-(keymap-set spc-map "k" '("kill" . spc-kill-map))
-(keymap-set spc-map "l" '("lsp" . spc-lsp-map))
-(keymap-set spc-map "n" '("note" . spc-note-map))
+(jv/install-spc-menu spc-map jv/spc-menu)
 
 (defun jv/native-recompile ()
   "Prune eln cache and native recompile everything on `package-user-dir'."
@@ -50,11 +81,6 @@
 (defun jv/kill-project-line ()
   (interactive)
   (jv/kill-location (jv/project-buffer-path)))
-
-(keymap-set spc-kill-map "f" '("file (project)" . jv/kill-project-file))
-(keymap-set spc-kill-map "F" '("file (absolute)" . jv/kill-file))
-(keymap-set spc-kill-map "l" '("line (project)" . jv/kill-project-line))
-(keymap-set spc-kill-map "L" '("line (absolute)" . jv/kill-line))
 
 (defun jv/blamer-show-commit ()
   "Visit in Magit the revision that blamer annotates at point."
@@ -199,14 +225,6 @@
 
 (use-package denote
   :hook (dired-mode . denote-dired-mode)
-  :general
-  (:keymaps 'spc-note-map
-   "n" 'denote
-   "r" 'denote-rename-file
-   "l" 'denote-link
-   "b" 'denote-backlinks
-   "d" 'denote-dired
-   "j" 'jv/jump-to-recent)
   :custom
   (denote-directory (expand-file-name "~/Documents/Notes/"))
   (denote-file-type 'markdown-yaml)
@@ -239,10 +257,6 @@
   :custom
   (consult-denote-grep-command #'consult-ripgrep)
   (consult-denote-find-command #'consult-fd)
-  :general
-  (:keymaps 'spc-note-map
-   "f" 'consult-denote-find
-   "g" 'consult-denote-grep)
   :config
   (consult-denote-mode 1))
 
@@ -328,16 +342,6 @@
 (use-package eglot
   :init
   (add-hook 'python-base-mode-hook 'eglot-ensure)
-  :general
-  (:keymaps 'spc-lsp-map
-   "d" '("definition" . xref-find-definitions)
-   "r" '("references" . xref-find-references)
-   "h" '("declaration" . eglot-find-declaration)
-   "i" '("implementation" . eglot-find-implementation)
-   "t" '("typedef" . eglot-find-typeDefinition)
-   "f" '("format" . eglot-format)
-   "m" '("rename" . eglot-rename)
-   "a" '("actions" . eglot-code-actions))
   :config
   ;; (add-hook 'after-save-hook 'eglot-format)
   (add-to-list 'eglot-server-programs
@@ -461,10 +465,6 @@
   (flymake-show-diagnostics-at-end-of-line 'fancy))
 
 (use-package ghostel
-  :general
-  (:keymaps 'spc-map
-   "t" '("terminal" . jv/terminal)
-   "p" '("pi" . jv/pi))
   :config
   (defun jv/terminal ()
     (interactive)
@@ -646,9 +646,12 @@
 (use-package which-key
   :ensure nil
   :custom
-  (which-key-sort-uppercase-first nil)
-  (which-key-sort-order 'which-key-key-order-alpha)
+  (which-key-add-column-padding 1)
   (which-key-idle-delay 0.5)
+  (which-key-prefix-prefix "")
+  (which-key-separator " ")
+  (which-key-sort-order 'which-key-key-order-alpha)
+  (which-key-sort-uppercase-first nil)
   :hook (after-init . which-key-mode))
 
 (use-package ws-butler
