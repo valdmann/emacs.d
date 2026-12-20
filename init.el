@@ -100,7 +100,21 @@
       (user-error "Line %d is not committed yet" line))
     (magit-show-commit hash)))
 
-(use-package all-the-icons)
+(defun jv/terminal ()
+  (interactive)
+  (let ((ghostel-buffer-name
+         (format "*ghostel: %s*"
+                 (abbreviate-file-name default-directory))))
+    (call-interactively #'ghostel)))
+
+(defun jv/run-in-new-terminal (program &optional args)
+  (let ((buf (generate-new-buffer (format "*%s*" program))))
+    (pop-to-buffer buf)
+    (ghostel-exec buf program args)))
+
+(defun jv/pi ()
+  (interactive)
+  (jv/run-in-new-terminal "pi"))
 
 (use-package atomic-chrome
   :commands (atomic-chrome-start-server)
@@ -117,6 +131,7 @@
   :hook (after-init . global-blamer-mode))
 
 (use-package cape
+  :commands (cape-dabbrev cape-elisp-symbol cape-dict cape-file cape-emoji)
   :init
   (add-hook 'completion-at-point-functions #'cape-dabbrev)
   (add-hook 'completion-at-point-functions #'cape-elisp-symbol)
@@ -125,7 +140,8 @@
   (add-hook 'completion-at-point-functions #'cape-emoji)
   )
 
-(use-package chezmoi)
+(use-package chezmoi
+  :defer t)
 
 (use-package clipetty
   :hook (after-init . global-clipetty-mode))
@@ -287,7 +303,7 @@
    "q" #'dirvish-quit)
   :custom
   (dirvish-attributes
-   '(subtree-state all-the-icons collapse git-msg vc-state file-time file-size))
+   '(subtree-state nerd-icons collapse git-msg vc-state file-time file-size))
   :config
   (require 'dirvish-fd)
   (dirvish-override-dired-mode))
@@ -340,14 +356,17 @@
   :hook (after-init . editorconfig-mode))
 
 (use-package eglot
-  :init
-  (add-hook 'python-base-mode-hook 'eglot-ensure)
+  :commands (eglot-find-declaration eglot-find-implementation
+             eglot-find-typeDefinition eglot-format eglot-rename
+             eglot-code-actions)
+  :hook ((python-base-mode . eglot-ensure)
+         (typst-ts-mode . eglot-ensure))
   :config
   ;; (add-hook 'after-save-hook 'eglot-format)
   (add-to-list 'eglot-server-programs
                '(python-base-mode . ("uvx" "--with" "ruff" "--with" "ty" "--from" "rassumfrassum" "rass" "python")))
   (add-to-list 'eglot-server-programs
-               '(ruby-base-mode . '("solargraph" "stdio")))
+               '(ruby-base-mode . ("solargraph" "stdio")))
   (add-to-list 'eglot-server-programs
                '(typst-ts-mode . ("tinymist" "lsp"))))
 
@@ -433,15 +452,15 @@
 
 (use-package evil-args
   :bind (:map evil-inner-text-objects-map
-         ("a" . 'evil-inner-arg)
+         ("a" . evil-inner-arg)
          :map evil-outer-text-objects-map
-         ("a" . 'evil-outer-arg)
+         ("a" . evil-outer-arg)
          :map evil-normal-state-map
-         ("L" . 'evil-forward-arg)
-         ("H" . 'evil-backward-arg)
+         ("L" . evil-forward-arg)
+         ("H" . evil-backward-arg)
          :map evil-motion-state-map
-         ("L" . 'evil-forward-arg)
-         ("H" . 'evil-backward-arg)))
+         ("L" . evil-forward-arg)
+         ("H" . evil-backward-arg)))
 
 (use-package evil-collection
   :after evil
@@ -465,22 +484,7 @@
   (flymake-show-diagnostics-at-end-of-line 'fancy))
 
 (use-package ghostel
-  :config
-  (defun jv/terminal ()
-    (interactive)
-    (let ((ghostel-buffer-name
-           (format "*ghostel: %s*"
-                   (abbreviate-file-name default-directory))))
-      (call-interactively #'ghostel)))
-
-  (defun jv/run-in-new-terminal (program &optional args)
-    (let ((buf (generate-new-buffer (format "*%s*" program))))
-      (pop-to-buffer buf)
-      (ghostel-exec buf program args)))
-
-  (defun jv/pi ()
-    (interactive)
-    (jv/run-in-new-terminal "pi")))
+  :commands (ghostel-exec))
 
 (use-package git-auto-commit-mode
   :defer t)
@@ -503,7 +507,8 @@
   :ensure nil
   :mode "\\.jinja\\'")
 
-(use-package jinx)
+(use-package jinx
+  :defer t)
 
 (use-package magit
   :defer t
@@ -514,8 +519,7 @@
    ("g m b" . magit-blame)
    ("g m s" . jv/blamer-show-commit))
   :config
-  (require 'all-the-icons)
-  (setopt magit-format-file-function #'magit-format-file-all-the-icons)
+  (setopt magit-format-file-function #'magit-format-file-nerd-icons)
   (magit-add-section-hook 'magit-status-sections-hook
                           'magit-insert-modules
                           'magit-insert-stashes
@@ -621,7 +625,7 @@
   (treesit-enabled-modes t))
 
 (use-package typst-ts-mode
-  :hook (typst-ts-mode . eglot-ensure))
+  :defer t)
 
 (use-package vertico
   :init (vertico-mode 1))
