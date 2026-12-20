@@ -503,8 +503,7 @@
   :ensure nil
   :mode "\\.jinja\\'")
 
-(use-package jinx
-  :hook (emacs-startup . global-jinx-mode))
+(use-package jinx)
 
 (use-package magit
   :defer t
